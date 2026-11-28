@@ -1,6 +1,5 @@
 import { ObjectOrType }                     from '@itrocks/class-type'
-import { Type }                             from '@itrocks/class-type'
-import { typeOf }                           from '@itrocks/class-type'
+import { constructorOf }                    from '@itrocks/class-type'
 import { decorate as decorateClass }        from '@itrocks/decorator/class'
 import { decoratorOf as classDecorator }    from '@itrocks/decorator/class'
 import { decorate as decorateProperty }     from '@itrocks/decorator/property'
@@ -14,16 +13,10 @@ const GROUP = Symbol('group')
 export function Group<T extends object>(name: string, ...properties: Array<keyof T>)
 {
 	return (target: ObjectOrType<T>, property?: Extract<keyof T, string | symbol>, index?: number): void => {
-		let type: Type<T>
-		let members = properties
-		if ((property !== undefined) || (index !== undefined)) {
-			const [prototype, propertyName] = parameterProperty(target, property, index)
-			type    = prototype.constructor as Type<T>
-			members = [propertyName]
-		}
-		else {
-			type = typeOf(target)
-		}
+		const type    = constructorOf(target)
+		const members = ((property !== undefined) || (index !== undefined))
+			? [parameterProperty(target, property, index)[1]]
+			: properties
 		const groups = groupOf(type)
 		if (!Object.hasOwn(groups, name)) {
 			Object.defineProperty(groups, name, { configurable: true, enumerable: true, value: [], writable: true })

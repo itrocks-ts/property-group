@@ -23,10 +23,11 @@ Compile with `declaration: true` and keep the generated `.d.ts` files beside the
 ## Usage
 
 ```ts
-import { Group, groupOf } from '@itrocks/property-group'
+import { Group, groupOf, GroupOrder, groupOrderOf } from '@itrocks/property-group'
 
 @Group('sales', 'sellingPrice', 'salesUnit')
 @Group('purchases', 'purchasePrice')
+@GroupOrder('purchases')
 class Article
 {
 
@@ -52,10 +53,11 @@ groupOf(Article)
 
 groupOf(Article, 'weight') // 'logistics'
 groupOf(new Article(), 'supplier') // 'purchases'
+groupOrderOf(Article) // ['purchases', 'sales', 'logistics']
 ```
 
-Both forms write class-level group lists and property-level membership.
-Grouping describes business metadata; it does not render or reorder a user interface itself.
+Both forms of `@Group` write class-level group lists and property-level membership.
+Consumers can use `groupOrderOf` to arrange those groups independently of the order of properties within them.
 
 ## Public API
 
@@ -85,6 +87,22 @@ An undecorated class returns `{}`. The returned record and arrays are copies.
 ### `groupOf<T>(target: ObjectOrType<T>, property: keyof T): string | undefined`
 
 Returns the property's group name, including inherited membership, or `undefined` when it has no group.
+
+### `GroupOrder(...names: string[])`
+
+Declare the preferred order of groups on a class. Subclasses inherit the order and can replace it with their
+own declaration. Use `@GroupOrder()` to restore the default order on a subclass. Each argument must be a string.
+
+### `groupOrderOf(target: ObjectOrType): string[]`
+
+Returns a fresh array of group names for a class or instance. Each group appears once.
+The default order follows the first declaration of each group, from top to bottom. Inherited groups come first,
+followed by class declarations and then member declarations.
+An explicit order lists its named groups first, with the remaining groups in their default order.
+The result includes empty groups and skips unknown names. A class without groups returns `[]`.
+
+The accessor resolves the names when called, so the position of `@GroupOrder` relative to `@Group` is immaterial.
+Use `groupOf` to read the membership of each group.
 
 ### `PropertyGroups<T>`
 

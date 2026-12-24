@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
-const { Group, groupOf } = require('../cjs/property-group')
-const { Article, SpecialArticle } = require('./cjs/article')
+const { Group, groupOf, GroupOrder, groupOrderOf } = require('../cjs/property-group')
+const { Article, SpecialArticle, Summary } = require('./cjs/article')
 
 test('class decorators merge properties without duplicates and populate property metadata', () => {
 	assert.deepEqual(groupOf(Article).sales, ['sellingPrice', 'salesUnit'])
@@ -32,6 +32,39 @@ test('group names may coincide with object prototype names', () => {
 	assert.deepEqual(Object.keys(groupOf(Example)), ['__proto__', 'constructor'])
 	assert.deepEqual(groupOf(Example).__proto__, ['first'])
 	assert.equal(groupOf(Example, 'second'), 'constructor')
+})
+
+test('default group order follows the first declaration from top to bottom', () => {
+	assert.deepEqual(groupOrderOf(Summary), ['overview', 'planning', '2'])
+	assert.deepEqual(groupOrderOf(new Summary()), ['overview', 'planning', '2'])
+	class Detailed extends Summary {}
+	Group('extra')(Detailed)
+	assert.deepEqual(groupOrderOf(Detailed), ['overview', 'planning', '2', 'extra'])
+	assert.deepEqual(groupOrderOf(Summary), ['overview', 'planning', '2'])
+})
+
+test('group order lists declared groups once and appends the remaining groups', () => {
+	class Example {}
+	GroupOrder('second', 'missing', 'second', 'constructor')(Example)
+	assert.deepEqual(groupOrderOf(Example), [])
+	Group('first')(Example)
+	Group('second')(Example)
+	Group('__proto__')(Example)
+	assert.deepEqual(groupOrderOf(Example), ['second', 'first', '__proto__'])
+	assert.deepEqual(Object.keys(groupOf(Example)), ['first', 'second', '__proto__'])
+})
+
+test('group order is inherited and can be overridden or reset independently', () => {
+	class Reset extends Article {}
+	class Specific extends Article {}
+	GroupOrder()(Reset)
+	GroupOrder('purchases')(Specific)
+	const order = groupOrderOf(new SpecialArticle())
+	assert.deepEqual(order, ['sales', 'purchases', 'logistics'])
+	order.reverse()
+	assert.deepEqual(groupOrderOf(Article), ['sales', 'purchases', 'logistics'])
+	assert.deepEqual(groupOrderOf(Reset), ['sales', 'purchases', 'logistics'])
+	assert.deepEqual(groupOrderOf(Specific), ['purchases', 'sales', 'logistics'])
 })
 
 test('inheritance and reassignment leave the parent metadata unchanged', () => {

@@ -43,5 +43,5 @@
 		"build": "tsc",
 		"test": "npm run build && tsc -p test/tsconfig.json && node --test --test-isolation=none test/*.test.js"
 	},
-	"version": "0.0.3"
+	"version": "0.1.0"
 }
